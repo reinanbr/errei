@@ -10,7 +10,7 @@ from helpers import audit, make_project
 
 def test_twenty_files_under_five_seconds(tmp_path: Path) -> None:
     """Pasta típica (20 .tex + .bib) em poucos segundos offline (sem LanguageTool)."""
-    para = " ".join((ARTIGO / "secoes" / "resultados.tex").read_text().split()[3:])
+    para = " ".join((ARTIGO / "secoes" / "resultados.tex").read_text(encoding="utf-8").split()[3:])
     files = {
         f"cap/s{i:02d}.tex": f"\\section{{Seção {i}}}\n" + (para + "\n\n") * 6 for i in range(19)
     }
@@ -19,7 +19,7 @@ def test_twenty_files_under_five_seconds(tmp_path: Path) -> None:
         "\\documentclass[brazil]{abntex2}\n\\usepackage[alf]{abntex2cite}\n"
         "\\begin{document}\n" + inputs + "\n\\bibliography{r}\n\\end{document}\n"
     )
-    files["r.bib"] = (ARTIGO / "referencias.bib").read_text()
+    files["r.bib"] = (ARTIGO / "referencias.bib").read_text(encoding="utf-8")
     root = make_project(tmp_path, files)
     t0 = time.perf_counter()
     rep = audit(root)

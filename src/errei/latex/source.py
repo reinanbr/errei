@@ -141,6 +141,8 @@ MAX_FILE_BYTES = 5 * 1024 * 1024
 def read_source(abspath: Path, relpath: Path) -> SourceFile:
     raw = abspath.read_bytes()[:MAX_FILE_BYTES]
     try:
-        return SourceFile(relpath, abspath, raw.decode("utf-8-sig"), "utf-8")
+        text, encoding = raw.decode("utf-8-sig"), "utf-8"
     except UnicodeDecodeError:
-        return SourceFile(relpath, abspath, raw.decode("latin-1"), "latin-1")
+        text, encoding = raw.decode("latin-1"), "latin-1"
+    # CRLF (Windows) vira LF: linha e coluna não mudam, e as regras contam com "\n"
+    return SourceFile(relpath, abspath, text.replace("\r\n", "\n"), encoding)

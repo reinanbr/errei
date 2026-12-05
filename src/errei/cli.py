@@ -718,7 +718,22 @@ def _rewrite_argv(argv: list[str]) -> list[str]:
     return ["audit", *argv]
 
 
+def _saida_utf8() -> None:
+    """No Windows, a saída redirecionada (``> arquivo``, pipe) usa a página de código ANSI,
+    que não tem ✔, █ nem ≥, e o ``print`` abortaria: grava em UTF-8. No console o Python
+    já escreve Unicode, e ``PYTHONIOENCODING`` continua valendo."""
+    from errei import paths
+
+    if not paths.WINDOWS or os.environ.get("PYTHONIOENCODING"):
+        return
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8", errors="replace")
+
+
 def main(argv: list[str] | None = None) -> None:
+    _saida_utf8()
     args = _rewrite_argv(list(sys.argv[1:] if argv is None else argv))
     app(args=args, prog_name="errei")
 

@@ -174,7 +174,7 @@ def test_cli_qualis_flags_in_report(tmp_path: Path) -> None:
         "2025-07-01",
     )
     assert res.exit_code in (0, 1)
-    data = json.loads(out.read_text())
+    data = json.loads(out.read_text(encoding="utf-8"))
     assert data["meta"]["flags"]["periodico"] == "ISSN 1414-5685"
     assert data["meta"]["qualis_data"] == "2025-07-01"
     md = tmp_path / "r.md"
@@ -189,4 +189,5 @@ def test_cli_qualis_flags_in_report(tmp_path: Path) -> None:
         "--qualis-data",
         "2025-07-01",
     )
-    assert "CSV Qualis" in md.read_text() and "2025-07-01" in md.read_text()
+    texto = md.read_text(encoding="utf-8")
+    assert "CSV Qualis" in texto and "2025-07-01" in texto

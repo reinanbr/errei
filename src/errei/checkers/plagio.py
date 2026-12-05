@@ -408,7 +408,7 @@ def _read_corpus(path: str, mtime: float, size: int) -> str | None:
         reader = PdfReader(str(p))
         return "\n".join((page.extract_text() or "") for page in reader.pages[:500])
     raw = p.read_bytes()[:MAX_CORPUS_BYTES]
-    text = raw.decode("utf-8", errors="replace")
+    text = raw.decode("utf-8", errors="replace").replace("\r\n", "\n")
     if suffix == ".tex":
         from errei.latex.extract import extract
         from errei.latex.source import SourceFile

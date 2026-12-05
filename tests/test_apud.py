@@ -21,6 +21,9 @@ from errei.project import load_project
 from errei.report.build import Report
 from helpers import by_code, cli, make_project
 
+# o claude falso é um script com shebang, que o Windows não executa
+CLAUDE_FALSO = pytest.mark.skipif(sys.platform == "win32", reason="claude falso usa shebang")
+
 MAIN = (
     "\\documentclass[brazil]{abntex2}\n\\usepackage{abntex2cite}\n\\begin{document}\n"
     "\\input{texto}\n\\bibliography{r}\n\\end{document}\n"
@@ -586,6 +589,7 @@ def test_online_consultada_digitada_ambigua_fica_de_fora(
     assert not by_code(rep.findings, "APUD-VERIF-001")
 
 
+@CLAUDE_FALSO
 def test_claude_code_recebe_a_consultada_digitada_pelo_bib(
     tmp_path: Path, respx_mock: respx.MockRouter
 ) -> None:
@@ -772,6 +776,7 @@ def chamadas(exe: Path) -> list[dict[str, Any]]:
     ]
 
 
+@CLAUDE_FALSO
 def test_claude_code_isolado_e_rotulado(
     tmp_path: Path, respx_mock: respx.MockRouter, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -813,6 +818,7 @@ def test_claude_code_isolado_e_rotulado(
     assert any("--ia-claude" in lim for lim in rep.limitations)
 
 
+@CLAUDE_FALSO
 def test_claude_code_usa_o_cache(tmp_path: Path, respx_mock: respx.MockRouter) -> None:
     rotas(respx_mock)
     exe = fake_claude(tmp_path)
@@ -827,6 +833,7 @@ def test_claude_code_usa_o_cache(tmp_path: Path, respx_mock: respx.MockRouter) -
     assert len(chamadas(exe)) == 2
 
 
+@CLAUDE_FALSO
 def test_claude_code_falha_nao_derruba(tmp_path: Path, respx_mock: respx.MockRouter) -> None:
     rotas(respx_mock)
     exe = fake_claude(tmp_path, erro=True)
@@ -837,6 +844,7 @@ def test_claude_code_falha_nao_derruba(tmp_path: Path, respx_mock: respx.MockRou
     assert falha and "falhou de propósito" in falha[0].message
 
 
+@CLAUDE_FALSO
 def test_claude_code_limite_de_consultas(tmp_path: Path, respx_mock: respx.MockRouter) -> None:
     rotas(respx_mock)
     exe = fake_claude(tmp_path)
@@ -863,6 +871,7 @@ def test_claude_code_ausente(tmp_path: Path, respx_mock: respx.MockRouter) -> No
     assert "ia_claude" not in rep.meta
 
 
+@CLAUDE_FALSO
 def test_claude_code_nao_e_ligado_pelo_errei_toml(
     tmp_path: Path, respx_mock: respx.MockRouter
 ) -> None:

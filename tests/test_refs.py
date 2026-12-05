@@ -15,7 +15,7 @@ from errei.net.client import HttpClient
 from errei.pipeline import run
 from helpers import audit, by_code, make_project
 
-RECORDED = json.loads((FIXTURES / "http" / "refs_artigo_exemplo.json").read_text())
+RECORDED = json.loads((FIXTURES / "http" / "refs_artigo_exemplo.json").read_text(encoding="utf-8"))
 
 
 def _key(request: httpx.Request) -> str:

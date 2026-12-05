@@ -55,6 +55,86 @@ jobs:
           uv run --no-sync coverage report | tail -1 >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
+  windows:
+    name: Windows (PowerShell)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up uv + Python
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Fonts for PDF reports (DejaVu, como no Linux)
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'dejavu.zip'
+          Invoke-WebRequest -Uri https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.zip -OutFile $zip
+          Expand-Archive $zip (Join-Path $env:RUNNER_TEMP 'dejavu')
+          $dest = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          Copy-Item (Join-Path $env:RUNNER_TEMP 'dejavu\dejavu-fonts-ttf-2.37\ttf\DejaVuSans*.ttf') $dest
+
+      - name: Install (all extras + dev)
+        run: |
+          uv venv --clear
+          uv pip install -e '.[all,dev]'
+
+      - name: Run tests (offline; sem LanguageTool e sem rede)
+        run: uv run --no-sync pytest
+
+      - name: install.ps1 (PowerShell 7 com uv; Windows PowerShell 5.1 com pip)
+        run: |
+          uv build --wheel --out-dir dist
+          $whl = Get-Item dist\*.whl
+          '{0}  {1}' -f (Get-FileHash $whl -Algorithm SHA256).Hash.ToLower(), $whl.Name |
+            Set-Content dist\sha256sums.txt
+          $ver = 'v' + ($whl.Name -split '-')[1]
+          # "release" local: o instalador baixa o wheel e o sha256sums.txt daqui
+          $srv = Start-Process (Resolve-Path .venv\Scripts\python.exe).Path -PassThru -WindowStyle Hidden `
+            -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', (Resolve-Path dist).Path
+          Start-Sleep -Seconds 3
+          $env:ERREI_RELEASE_URL = 'http://127.0.0.1:8765'
+          $env:ERREI_NO_MODIFY_PATH = '1'
+          $env:ERREI_NO_LANGUAGETOOL = '1'
+          try {
+            $env:ERREI_BIN_DIR = Join-Path $env:RUNNER_TEMP 'bin-pwsh'
+            pwsh -NoProfile -File install.ps1 -Versao $ver
+            if ($LASTEXITCODE) { throw "install.ps1 no pwsh: código $LASTEXITCODE" }
+            & (Join-Path $env:ERREI_BIN_DIR 'errei.exe') --version
+            if ($LASTEXITCODE) { throw 'errei --version falhou (pwsh)' }
+
+            # o 5.1 sem uv no PATH: caminho do venv + pip
+            $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'uv.exe')) }) -join ';'
+            $env:ERREI_BIN_DIR = Join-Path $env:RUNNER_TEMP 'bin-ps51'
+            $errei = Join-Path $env:ERREI_BIN_DIR 'errei.exe'
+            powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Versao $ver
+            if ($LASTEXITCODE) { throw "install.ps1 no Windows PowerShell 5.1: código $LASTEXITCODE" }
+            & $errei --version
+            if ($LASTEXITCODE) { throw 'errei --version falhou (5.1)' }
+
+            # 1 = o artigo de exemplo tem erros plantados (esperado)
+            $pdf = Join-Path $env:RUNNER_TEMP 'relatorio.pdf'
+            & $errei tests\fixtures\artigo_exemplo --no-user-config --resumo --pdf $pdf
+            if ($LASTEXITCODE -ne 1) { throw "auditoria: código $LASTEXITCODE (esperado 1)" }
+            if ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($pdf), 0, 4) -ne '%PDF') { throw 'PDF inválido' }
+
+            # saída redirecionada para arquivo: UTF-8, sem quebrar nos símbolos do relatório
+            $txt = Join-Path $env:RUNNER_TEMP 'saida.txt'
+            & $errei tests\fixtures\artigo_exemplo --no-user-config > $txt
+            if ($LASTEXITCODE -ne 1) { throw "saída redirecionada: código $LASTEXITCODE (esperado 1)" }
+            $texto = [IO.File]::ReadAllText($txt, [Text.UTF8Encoding]::new($false, $true))
+            if ($texto -notmatch 'Nível atingido') { throw 'saída redirecionada sem o nível de qualidade' }
+
+            powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Desinstalar
+            if ($LASTEXITCODE) { throw "desinstalar: código $LASTEXITCODE" }
+            if (Test-Path $errei) { throw 'desinstalar deixou o comando' }
+          } finally {
+            Stop-Process -Id $srv.Id -ErrorAction SilentlyContinue
+          }
+          exit 0
+
   build:
     name: Build
     runs-on: ubuntu-latest
@@ -122,8 +202,8 @@ jobs:
       - name: Build release artifacts
         run: |
           uv build --out-dir dist
-          cp install.sh dist/install.sh
-          (cd dist && sha256sum *.whl *.tar.gz install.sh > sha256sums.txt)
+          cp install.sh install.ps1 dist/
+          (cd dist && sha256sum *.whl *.tar.gz install.sh install.ps1 > sha256sums.txt)
           cat dist/sha256sums.txt
 
       - name: Release notes from CHANGELOG
@@ -146,5 +226,6 @@ jobs:
             dist/*.whl
             dist/*.tar.gz
             dist/install.sh
+            dist/install.ps1
             dist/sha256sums.txt
           generate_release_notes: true

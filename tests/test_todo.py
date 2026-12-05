@@ -47,17 +47,20 @@ def test_items_have_location_code_and_checkbox(artigo: Path) -> None:
 def test_regenerate_marks_resolved(artigo: Path, tmp_path: Path) -> None:
     out = tmp_path / "afazeres.md"
     todo.write(audit(artigo), out, "a1")
-    assert "## ✅ Resolvidos" not in out.read_text()
+    assert "## ✅ Resolvidos" not in out.read_text(encoding="utf-8")
     met = artigo / "secoes" / "metodologia.tex"
-    met.write_text(met.read_text().replace("\\ref{fig:inexistente}", "a figura"))
+    met.write_text(
+        met.read_text(encoding="utf-8").replace("\\ref{fig:inexistente}", "a figura"),
+        encoding="utf-8",
+    )
     todo.write(audit(artigo), out, "a1")
-    text = out.read_text()
+    text = out.read_text(encoding="utf-8")
     assert "## ✅ Resolvidos desde a última lista" in text
     resolved = text.split("## ✅ Resolvidos")[1].split("## Metas")[0]
     assert "fig:inexistente" in resolved
     # outro nível: não compara (evita falsos "resolvidos")
     todo.write(audit(artigo), out, "tcc")
-    assert "## ✅ Resolvidos" not in out.read_text()
+    assert "## ✅ Resolvidos" not in out.read_text(encoding="utf-8")
 
 
 def test_ethics_only_with_human_participants(tmp_path: Path) -> None:
@@ -82,7 +85,7 @@ def test_cli_pdf_writes_todo_next_to_it(artigo: Path, tmp_path: Path, readonly_g
     pdf.parent.mkdir()
     res = cli(str(artigo), "--pdf", str(pdf), "--nivel", "doutorado", "--no-user-config", "-q")
     assert res.exit_code in (0, 1), res.output
-    md = (tmp_path / "out" / "relatorio-afazeres.md").read_text()
+    md = (tmp_path / "out" / "relatorio-afazeres.md").read_text(encoding="utf-8")
     assert "nivel=doutorado" in md
 
 
@@ -90,6 +93,6 @@ def test_cli_todo_explicit(artigo: Path, tmp_path: Path) -> None:
     out = tmp_path / "t.md"
     res = cli(str(artigo), "--todo", str(out), "--no-user-config", "-q")
     assert res.exit_code in (0, 1)
-    assert out.read_text().startswith("# Lista de afazeres")
+    assert out.read_text(encoding="utf-8").startswith("# Lista de afazeres")
     bad = cli(str(artigo), "--todo", str(tmp_path / "x.md"), "--nivel", "pos", "-q")
     assert bad.exit_code == 2

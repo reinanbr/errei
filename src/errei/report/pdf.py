@@ -7,6 +7,7 @@ todos os achados por arquivo → limitações.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape
@@ -15,13 +16,19 @@ from errei.model import Finding, Severity
 from errei.report.build import Report
 from errei.report.highlights import improvements, top_problems
 
-FONT_DIRS = (
+FONT_DIRS: tuple[str, ...] = (
     "/usr/share/fonts/truetype/dejavu",
     "/usr/share/fonts/dejavu",
     "/usr/share/fonts/TTF",
     "/usr/local/share/fonts",
     "/Library/Fonts",
 )
+if os.name == "nt":  # fontes do Windows: as do sistema e as instaladas só para o usuário
+    _local = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
+    FONT_DIRS += (
+        str(Path(os.environ.get("WINDIR") or r"C:\Windows", "Fonts")),
+        str(Path(_local, "Microsoft", "Windows", "Fonts")),
+    )
 
 SEV_COLOR = {
     Severity.ERRO: "#b3261e",

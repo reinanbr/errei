@@ -3,6 +3,37 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões
 seguem [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- Windows e PowerShell: instalador `install.ps1` (`irm …/install.ps1 | iex`), com as mesmas
+  opções do `install.sh` (`-Modelo`, `-Versao`, `-Desinstalar`). Ele confere o sha256,
+  instala num venv em `%LOCALAPPDATA%\errei`, copia o `errei.exe` para `~\.local\bin` e põe
+  essa pasta no PATH do usuário (`ERREI_NO_MODIFY_PATH=1` evita). Roda no Windows PowerShell
+  5.1 e no PowerShell 7, inclusive no Linux e no macOS. A release publica o `install.ps1`
+  com o sha256.
+- CI no Windows: a suíte inteira e o `install.ps1` de ponta a ponta (PowerShell 7 com uv,
+  Windows PowerShell 5.1 com pip), seguidos de uma auditoria, do relatório PDF e da
+  desinstalação.
+
+### Alterado
+
+- No Windows, as pastas padrão passam a ser `%APPDATA%\errei` (config),
+  `%LOCALAPPDATA%\errei` (modelos, referências) e `%LOCALAPPDATA%\errei\cache`. Variáveis
+  `XDG_*` definidas continuam valendo.
+
+### Corrigido
+
+- `.tex` e `.bib` com quebras de linha CRLF (salvos no Windows) perdiam as palavras-chave,
+  juntavam parágrafos e mudavam a contagem de frases. Agora dão o mesmo relatório que em LF,
+  nas mesmas linhas e colunas. Vale também para o corpus `.txt` da similaridade.
+- No Windows, a saída redirecionada (`> arquivo`, pipe) abortava com `UnicodeEncodeError`
+  nos símbolos do relatório (✔, █, ≥). Agora sai em UTF-8 (`PYTHONIOENCODING` continua
+  valendo).
+- Relatório PDF no Windows: as fontes DejaVu são procuradas também nas pastas de fontes do
+  sistema e do usuário.
+
 ## [0.7.0] - 2026-11-21
 
 ### Adicionado

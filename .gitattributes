@@ -1,0 +1,8 @@
+# LF em todas as plataformas: no Windows (core.autocrlf) as fixtures dos testes viriam em CRLF
+* text=auto eol=lf
+# binários: o git acha que alguns PDFs são texto e trocaria as quebras de linha
+*.pdf binary
+*.docx binary
+*.whl binary
+*.parquet binary
+*.sqlite binary

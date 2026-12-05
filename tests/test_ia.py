@@ -111,7 +111,7 @@ def test_no_verdict_language(fmt: str, tmp_path: Path) -> None:
     out = tmp_path / f"r.{fmt}"
     res = cli(str(ARTIGO), "--format", fmt, "--out", str(out), "--no-user-config")
     assert res.exit_code in (0, 1)
-    text = out.read_text().lower()
+    text = out.read_text(encoding="utf-8").lower()
     if fmt == "json":
         data = json.loads(text)
         assert data["limitations"]

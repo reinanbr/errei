@@ -26,6 +26,17 @@ curl -fsSL https://raw.githubusercontent.com/reinanbr/errei/main/install.sh | sh
 # desinstalar:                           ... | sh -s -- uninstall
 ```
 
+No Windows, pelo PowerShell (5.1 ou 7; requer Python ≥ 3.10):
+
+```powershell
+irm https://raw.githubusercontent.com/reinanbr/errei/main/install.ps1 | iex
+# com o modelo de citações (torch CPU):
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/reinanbr/errei/main/install.ps1))) -Modelo
+# desinstalar: o mesmo comando, com -Desinstalar (e -Versao v0.7.0 fixa a versão)
+```
+
+Detalhes do Windows em [No Windows](#no-windows).
+
 A partir do código-fonte:
 
 ```bash
@@ -48,6 +59,31 @@ Extras opcionais (instale só o que precisar):
 
 Sem um extra, o verificador correspondente é pulado em parte, e o relatório informa isso
 com a regra `CORE-DEP-001`.
+
+### No Windows
+
+- **O instalador** (`install.ps1`) cria o ambiente em `%LOCALAPPDATA%\errei\venv`, copia o
+  `errei.exe` para `~\.local\bin` e põe essa pasta no PATH do usuário (com
+  `$env:ERREI_NO_MODIFY_PATH = 1` ele não mexe no PATH). Abra um terminal novo depois. Não
+  pede administrador. Do `cmd.exe`:
+  `powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/reinanbr/errei/main/install.ps1 | iex"`.
+- **Python e Java:** `winget install Python.Python.3.13` e, para a gramática (LanguageTool),
+  `winget install EclipseAdoptium.Temurin.21.JRE`; depois, `errei doctor --download`. O
+  hunspell é opcional; sem ele, a ortografia usa o `pyspellchecker`.
+- **Pastas:** onde este README fala em `~/.config/errei`, `~/.local/share/errei` e
+  `~/.cache/errei`, no Windows leia `%APPDATA%\errei`, `%LOCALAPPDATA%\errei` e
+  `%LOCALAPPDATA%\errei\cache`. Variáveis `XDG_*` definidas valem também no Windows.
+- **Arquivos do Windows:** `.tex` e `.bib` com quebras de linha CRLF dão o mesmo relatório,
+  nas mesmas linhas, que os salvos no Linux.
+- **Saída redirecionada:** sai em UTF-8. No PowerShell 7.4+ e no `cmd.exe`,
+  `errei . > relatorio.txt` grava os acentos certos; no Windows PowerShell 5.1 e em pipes
+  (`errei . | Select-String erro`), rode antes
+  `[Console]::OutputEncoding = [Text.Encoding]::UTF8`, ou use `--format md --out relatorio.md`.
+- **Relatório PDF:** com as fontes DejaVu instaladas (`DejaVuSans.ttf` e
+  `DejaVuSans-Bold.ttf`, para o sistema ou só para o usuário), o PDF mostra os símbolos
+  Unicode; sem elas, usa Helvetica e troca `→` por `->`.
+- Os scripts de treino (`treino/*.sh`, `treino-gpu/`, `treino-modelos/`) continuam em shell:
+  rodam no Linux, na máquina com GPU.
 
 ## Uso
 

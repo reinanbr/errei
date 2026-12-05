@@ -32,7 +32,7 @@ def no_network(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) 
 
     def connect(self: socket.socket, addr: object) -> None:
         host = addr[0] if isinstance(addr, tuple) else None
-        if self.family == socket.AF_UNIX or host in LOOPBACK:
+        if self.family == getattr(socket, "AF_UNIX", None) or host in LOOPBACK:
             return real_connect(self, addr)  # type: ignore[arg-type]
         raise NetworkBlockedError(f"tentativa de acesso à rede: {addr!r}")
 

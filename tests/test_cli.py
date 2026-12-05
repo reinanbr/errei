@@ -23,7 +23,7 @@ def test_markdown_has_limitations(tmp_path: Path) -> None:
     out = tmp_path / "r.md"
     res = cli(str(ARTIGO), "--format", "md", "--out", str(out), "--no-user-config")
     assert res.exit_code == 1
-    text = out.read_text()
+    text = out.read_text(encoding="utf-8")
     assert "## Limitações" in text and "# Relatório do errei" in text
 
 
